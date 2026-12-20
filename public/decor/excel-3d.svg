@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 160" fill="none">
+  <defs>
+    <linearGradient id="d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#E4E1FA"/></linearGradient>
+    <linearGradient id="d2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9E6FF"/><stop offset="1" stop-color="#B9B2F2"/></linearGradient>
+    <linearGradient id="x" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#36C47A"/><stop offset="1" stop-color="#11743F"/></linearGradient>
+    <linearGradient id="o" x1="0" x2="1"><stop offset="0" stop-color="#F5C46A" stop-opacity="0"/><stop offset=".5" stop-color="#F0B54A"/><stop offset="1" stop-color="#F5C46A" stop-opacity=".1"/></linearGradient>
+    <radialGradient id="gl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#B9B2F2" stop-opacity=".55"/><stop offset="1" stop-color="#B9B2F2" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="92" cy="146" rx="70" ry="12" fill="url(#gl)"/>
+  <path d="M78 22h44l20 20v86a8 8 0 0 1-8 8H78a8 8 0 0 1-8-8V30a8 8 0 0 1 8-8z" fill="url(#d2)" transform="rotate(10 106 80)"/>
+  <path d="M62 16h48l22 22v94a8 8 0 0 1-8 8H62a8 8 0 0 1-8-8V24a8 8 0 0 1 8-8z" fill="url(#d)"/>
+  <path d="M110 16v16a6 6 0 0 0 6 6h16z" fill="#D6D1F7"/>
+  <g stroke="#B9B2F2" stroke-width="5" stroke-linecap="round"><path d="M88 66h30M88 82h30M88 98h30M88 114h22"/></g>
+  <rect x="30" y="56" width="52" height="52" rx="12" fill="url(#x)"/>
+  <path d="M45 70l22 24M67 70L45 94" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+  <ellipse cx="92" cy="80" rx="84" ry="26" stroke="url(#o)" stroke-width="2.5" transform="rotate(-14 92 80)"/>
+  <path d="M164 34c1 5 2 6 7 7-5 1-6 2-7 7-1-5-2-6-7-7 5-1 6-2 7-7z" fill="#F5C46A"/>
+  <path d="M22 120c.7 3.5 1.4 4.2 5 5-3.6.8-4.3 1.5-5 5-.7-3.5-1.4-4.2-5-5 3.6-.8 4.3-1.5 5-5z" fill="#F5C46A"/>
+</svg>

@@ -1,0 +1,36 @@
+import mongoose, { Schema, type InferSchemaType, type Model } from "mongoose";
+
+
+const PaymentSchema = new Schema(
+  {
+    installmentNo: { type: Number, required: true, min: 1 },
+    paidOn: { type: Date, required: true },
+    amount: { type: Number, required: true, min: 0 },
+    note: { type: String, default: "", trim: true, maxlength: 300 },
+  },
+  { _id: false },
+);
+
+const LoanSchema = new Schema(
+  {
+    customer: { type: Schema.Types.ObjectId, ref: "Customer", required: true, index: true },
+    bankName: { type: String, required: true, trim: true, maxlength: 120 },
+    loanType: { type: String, required: true, trim: true, maxlength: 60 },
+    accountNumber: { type: String, default: "", trim: true, maxlength: 60 },
+    principal: { type: Number, required: true, min: 1 },
+    annualRate: { type: Number, required: true, min: 0, max: 100 },
+    tenureMonths: { type: Number, required: true, min: 1, max: 600 },
+    interestType: { type: String, enum: ["reducing", "flat"], default: "reducing" },
+    firstEmiDate: { type: Date, required: true },
+    processingFee: { type: Number, default: 0, min: 0 },
+    status: { type: String, enum: ["active", "closed"], default: "active", index: true },
+    notes: { type: String, default: "", trim: true, maxlength: 2000 },
+    payments: { type: [PaymentSchema], default: [] },
+  },
+  { timestamps: true },
+);
+
+export type LoanDoc = InferSchemaType<typeof LoanSchema> & { _id: mongoose.Types.ObjectId };
+
+export const Loan: Model<LoanDoc> =
+  (mongoose.models.Loan as Model<LoanDoc>) || mongoose.model<LoanDoc>("Loan", LoanSchema);
