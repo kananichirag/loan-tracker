@@ -11,13 +11,13 @@ export default function LoginPage() {
         <div className="flex">
           <Icon name="logo" size={44} />
           <div>
-            <div className="brand-name">Loan Tracker</div>
+            <div className="brand-name">Shree Kuber Finance</div>
             <div className="brand-sub">Admin</div>
           </div>
         </div>
         <div>
           <h2>Every customer, every loan, every EMI — in one ledger.</h2>
-          <p>Record customers, calculate EMIs, see the month-by-month breakdown and track what has been paid.</p>
+          <p>Record customers and loans, collect monthly EMIs by cash or GPay, and keep track of documents and cheques.</p>
           <div className="login-points">
             <div>
               <IconTile name="customers" /> Customer records with your own extra fields
@@ -26,7 +26,7 @@ export default function LoginPage() {
               <IconTile name="calculator" /> Automatic EMI, interest and balance schedule
             </div>
             <div>
-              <IconTile name="export" /> Export everything to Excel
+              <IconTile name="cheque" /> Documents and cheques noted per loan
             </div>
           </div>
         </div>
@@ -38,7 +38,7 @@ export default function LoginPage() {
           <div className="login-m-brand">
             <Icon name="logo" size={38} />
             <div>
-              <div className="brand-name">Loan Tracker</div>
+              <div className="brand-name">Shree Kuber Finance</div>
               <div className="brand-sub">Admin</div>
             </div>
           </div>

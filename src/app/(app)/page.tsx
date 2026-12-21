@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BankLogo, Empty, Fit, Icon, IconTile, PageHeader, StatCard, StatusBadge } from "@/components/ui";
+import { Empty, Fit, Icon, IconTile, PageHeader, StatCard, StatusBadge } from "@/components/ui";
 import { countCustomers, listLoans } from "@/lib/data";
 import { todayISO } from "@/lib/emi";
 import { date, initials, money, moneyShort, monthLabel } from "@/lib/format";
@@ -30,23 +30,33 @@ export default async function Dashboard() {
   const overdueAmount = overdue.reduce((s, o) => s + o.loan.summary.overdueAmount, 0);
   const overdueCount = overdue.reduce((s, o) => s + o.loan.summary.overdueCount, 0);
 
-  const byBank = Object.values(
-    active.reduce<Record<string, { bank: string; count: number; amount: number; outstanding: number }>>((acc, l) => {
-      const key = l.bankName.trim().toLowerCase();
-      acc[key] ??= { bank: l.bankName, count: 0, amount: 0, outstanding: 0 };
-      acc[key].count++;
-      acc[key].amount += l.principal;
-      acc[key].outstanding += l.summary.principalOutstanding;
-      return acc;
-    }, {}),
-  ).sort((a, b) => b.amount - a.amount);
+  // Money received, split by how it was paid. Penalties are kept apart from EMIs.
+  type Bucket = { cash: number; gpay: number; other: number; penalty: number; count: number };
+  const empty = (): Bucket => ({ cash: 0, gpay: 0, other: 0, penalty: 0, count: 0 });
+  const allTime = empty();
+  const month = empty();
+  for (const l of loans) {
+    for (const p of l.payments) {
+      for (const b of p.paidOn.startsWith(thisMonth) ? [allTime, month] : [allTime]) {
+        b[p.mode === "cash" ? "cash" : p.mode === "gpay" ? "gpay" : "other"] += p.amount;
+        b.penalty += p.penalty ?? 0;
+        b.count++;
+      }
+    }
+  }
+  const collectionRows: { label: string; key: keyof Omit<Bucket, "count">; hint: string }[] = [
+    { label: "Cash", key: "cash", hint: "EMIs paid in cash" },
+    { label: "GPay / UPI", key: "gpay", hint: "EMIs paid by GPay" },
+    { label: "Not specified", key: "other", hint: "Older or bulk-marked EMIs" },
+    { label: "Late penalty", key: "penalty", hint: "Kept separate from EMIs" },
+  ];
 
   return (
     <>
       <PageHeader
-        eyebrow={date(today)}
-        title="Dashboard"
-        sub="Your customers, loans and EMIs at a glance"
+        eyebrow={`Dashboard · ${date(today)}`}
+        title="Shree Kuber Finance"
+        sub="Customers, loans and EMIs at a glance"
         art="bank-3d"
         actions={
           <Link prefetch={false} href="/customers/new" className="btn btn-primary">
@@ -58,7 +68,12 @@ export default async function Dashboard() {
       <div className="stats">
         <StatCard icon="customers" label="Customers" value={customerCount} hint={`${active.length} active loan${active.length === 1 ? "" : "s"}`} />
         <StatCard icon="bank" label="Active loan amount" value={moneyShort(totalLent)} hint={`${moneyShort(outstanding)} principal left`} />
-        <StatCard icon="money" label="Collected (all time)" value={moneyShort(collected)} hint="EMIs marked paid" />
+        <StatCard
+          icon="money"
+          label="Collected (all time)"
+          value={moneyShort(collected)}
+          hint={allTime.penalty ? `+ ${moneyShort(allTime.penalty)} penalty` : "EMIs marked paid"}
+        />
         <StatCard
           icon={overdueCount ? "alert" : "check"}
           label="Overdue EMIs"
@@ -91,7 +106,7 @@ export default async function Dashboard() {
                   <div className="grow">
                     <div className="title">{loan.customerName}</div>
                     <div className="meta">
-                      {loan.bankName} · EMI #{row.no} · {date(row.dueDate)}
+                      {loan.loanType} · EMI #{row.no} · {date(row.dueDate)}
                     </div>
                   </div>
                   <div className="end">
@@ -133,7 +148,7 @@ export default async function Dashboard() {
                   <div className="grow">
                     <div className="title">{loan.customerName}</div>
                     <div className="meta">
-                      {loan.bankName} · since {date(oldest)}
+                      {loan.loanType} · since {date(oldest)}
                     </div>
                   </div>
                   <div className="end">
@@ -161,21 +176,24 @@ export default async function Dashboard() {
       <div className="card section">
         <div className="card-head">
           <div className="title">
-            <IconTile name="bank" />
-            <h2>Active loans by bank</h2>
+            <IconTile name="money" />
+            <div>
+              <h2>Collections</h2>
+              <p className="small muted">EMIs received by cash and GPay, with late penalty shown separately</p>
+            </div>
           </div>
           <Link prefetch={false} href="/loans" className="btn btn-ghost btn-sm">
             View all loans
           </Link>
         </div>
-        {byBank.length === 0 ? (
+        {allTime.count === 0 ? (
           <Empty
-            icon="loan"
-            title="No active loans"
-            text="Open a customer and add their loan to start tracking EMIs."
+            icon="money"
+            title="No payments yet"
+            text="Open a loan and tap Mark paid when a customer pays their EMI."
             action={
-              <Link prefetch={false} href="/customers" className="btn btn-primary">
-                Go to customers
+              <Link prefetch={false} href="/loans" className="btn btn-primary">
+                Go to loans
               </Link>
             }
           />
@@ -184,35 +202,30 @@ export default async function Dashboard() {
             <table className="table stack">
               <thead>
                 <tr>
-                  <th>Bank</th>
-                  <th className="right">Loans</th>
-                  <th className="right">Loan amount</th>
-                  <th className="right">Principal left</th>
+                  <th>Paid by</th>
+                  <th className="right">{monthLabel(today)}</th>
+                  <th className="right">All time</th>
                 </tr>
               </thead>
               <tbody>
-                {byBank.map((b) => (
-                  <tr key={b.bank}>
-                    <td className="full">
-                      <span className="bank-cell">
-                        <BankLogo name={b.bank} small />
-                        <strong>{b.bank}</strong>
-                        <span className="count-pill m-only">
-                          {b.count} loan{b.count === 1 ? "" : "s"}
+                {collectionRows
+                  .filter((r) => r.key !== "other" || allTime.other > 0)
+                  .map((r) => (
+                    <tr key={r.key}>
+                      <td className="full">
+                        <strong className={r.key === "penalty" ? "penalty-text" : undefined}>{r.label}</strong>
+                        <span className="small muted" style={{ display: "block" }}>
+                          {r.hint}
                         </span>
-                      </span>
-                    </td>
-                    <td data-label="Loans" className="right m-hide">
-                      {b.count}
-                    </td>
-                    <td data-label="Loan amount" className="right">
-                      <Fit>{moneyShort(b.amount)}</Fit>
-                    </td>
-                    <td data-label="Principal left" className="right">
-                      <Fit>{moneyShort(b.outstanding)}</Fit>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td data-label="This month" className="right">
+                        <Fit>{moneyShort(month[r.key])}</Fit>
+                      </td>
+                      <td data-label="All time" className="right">
+                        <Fit>{moneyShort(allTime[r.key])}</Fit>
+                      </td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </div>

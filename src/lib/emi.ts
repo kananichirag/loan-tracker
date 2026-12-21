@@ -11,10 +11,18 @@ export type LoanTerms = {
   firstEmiDate: string; // YYYY-MM-DD
 };
 
+export type PaymentMode = "cash" | "gpay" | "";
+
 export type PaymentInfo = {
   installmentNo: number;
   paidOn: string; // YYYY-MM-DD
   amount: number;
+  /** How the customer paid. "" for old or bulk-marked payments. */
+  mode?: PaymentMode;
+  /** UPI / GPay transaction id. */
+  reference?: string;
+  /** Late-payment penalty taken with this EMI. Kept apart from the EMI amount. */
+  penalty?: number;
   note?: string;
 };
 
@@ -38,6 +46,8 @@ export type LoanSummary = {
   paidCount: number;
   remainingCount: number;
   amountPaid: number;
+  /** Late penalties collected. Not part of amountPaid or any balance. */
+  penaltyPaid: number;
   principalPaid: number;
   principalOutstanding: number;
   interestPaid: number;
@@ -162,6 +172,7 @@ export function summarize(t: LoanTerms, rows: ScheduleRow[]): LoanSummary {
   let totalInterest = 0;
   let paidCount = 0;
   let amountPaid = 0;
+  let penaltyPaid = 0;
   let principalPaid = 0;
   let interestPaid = 0;
   let overdueCount = 0;
@@ -174,6 +185,7 @@ export function summarize(t: LoanTerms, rows: ScheduleRow[]): LoanSummary {
     if (row.status === "paid") {
       paidCount++;
       amountPaid += row.payment?.amount ?? row.emi;
+      penaltyPaid += row.payment?.penalty ?? 0;
       principalPaid += row.principal;
       interestPaid += row.interest;
     } else {
@@ -193,6 +205,7 @@ export function summarize(t: LoanTerms, rows: ScheduleRow[]): LoanSummary {
     paidCount,
     remainingCount,
     amountPaid: round2(amountPaid),
+    penaltyPaid: round2(penaltyPaid),
     principalPaid: round2(principalPaid),
     principalOutstanding: round2(Math.max(0, t.principal - principalPaid)),
     interestPaid: round2(interestPaid),

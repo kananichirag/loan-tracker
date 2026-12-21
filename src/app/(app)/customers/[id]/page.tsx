@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConfirmAction } from "@/components/ConfirmAction";
-import { BankLogo, Empty, Icon, IconTile, LoanStatusBadge, PageHeader, Progress, StatCard } from "@/components/ui";
+import { Empty, Icon, IconTile, LoanStatusBadge, PageHeader, Progress, StatCard } from "@/components/ui";
 import { getCustomerWithLoans } from "@/lib/data";
 import { date, initials, money, moneyShort } from "@/lib/format";
 
@@ -108,14 +108,15 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           ) : (
             loans.map((l) => (
               <Link prefetch={false} key={l.id} href={`/loans/${l.id}`} className="list-item" style={{ alignItems: "flex-start" }}>
-                <BankLogo name={l.bankName} />
+                <IconTile name="loan" />
                 <div className="grow">
                   <div className="flex-between">
-                    <div className="title">{l.bankName}</div>
+                    <div className="title">{l.loanType}</div>
                     <LoanStatusBadge status={l.status} />
                   </div>
                   <div className="meta">
-                    {l.loanType} · {moneyShort(l.principal)} · {l.annualRate}% · {l.tenureMonths} months
+                    {l.loanDate ? `Given ${date(l.loanDate)} · ` : ""}
+                    {moneyShort(l.principal)} · {l.annualRate}% · {l.tenureMonths} months
                   </div>
                   <div className="flex-between small" style={{ margin: "8px 0 6px" }}>
                     <span>
@@ -195,7 +196,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
               confirm={{
                 title: `Delete ${c.name}?`,
                 message: loans.length
-                  ? `This also deletes their ${loans.length} loan${loans.length > 1 ? "s" : ""} and every payment record. This cannot be undone.`
+                  ? `This also deletes their ${loans.length} loan${loans.length > 1 ? "s" : ""}, every payment record and the document and cheque notes. This cannot be undone.`
                   : "This cannot be undone.",
                 confirmLabel: "Delete customer",
                 tone: "danger",

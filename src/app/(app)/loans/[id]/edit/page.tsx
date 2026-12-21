@@ -12,7 +12,7 @@ export default async function EditLoanPage({ params }: { params: Promise<{ id: s
   if (!loan) notFound();
   return (
     <>
-      <PageHeader back={{ href: `/loans/${id}`, label: `${loan.bankName} loan` }} eyebrow="Edit loan" title={loan.customerName} />
+      <PageHeader back={{ href: `/loans/${id}`, label: loan.loanType }} eyebrow="Edit loan" title={loan.customerName} />
       {loan.payments.length > 0 && (
         <div className="alert alert-info">
           Changing the amount, interest or tenure recalculates the schedule. Payments already recorded stay attached to their EMI numbers.

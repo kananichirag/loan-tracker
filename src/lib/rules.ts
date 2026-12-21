@@ -152,13 +152,6 @@ export const LOAN_LIMITS = {
 const latestFirstEmi = () => addMonthsISO(todayISO(), LOAN_LIMITS.futureMonths);
 
 export const LOAN_RULES: Record<string, Rule> = {
-  bankName: {
-    label: "Bank / lender",
-    required: true,
-    max: 80,
-    allow: placeChars,
-    check: (v) => (hasLetters(v) ? undefined : "Enter the bank or lender name"),
-  },
   loanType: { label: "Loan type", required: true, max: 40, check: (v) => (LOAN_TYPES.includes(v) ? undefined : "Pick a loan type from the list") },
   accountNumber: {
     label: "Loan account number",
@@ -202,15 +195,28 @@ export const LOAN_RULES: Record<string, Rule> = {
       if (!Number.isInteger(n) || n < 1 || n > LOAN_LIMITS.maxMonths) return `Tenure must be between 1 month and 40 years (${LOAN_LIMITS.maxMonths} months)`;
     },
   },
+  loanDate: {
+    label: "Loan given on",
+    required: true,
+    requiredMsg: "Pick the date the loan was given",
+    max: 10,
+    check: (v) => {
+      if (!isValidISODate(v)) return "Pick a valid date";
+      if (v < LOAN_LIMITS.earliestDate) return `Date can't be before ${date(LOAN_LIMITS.earliestDate)}`;
+      if (v > todayISO()) return "Loan date can't be in the future";
+    },
+  },
   firstEmiDate: {
     label: "First EMI date",
     required: true,
     requiredMsg: "Pick the first EMI date",
     max: 10,
-    check: (v) => {
+    check: (v, all) => {
       if (!isValidISODate(v)) return "Pick a valid date";
       if (v < LOAN_LIMITS.earliestDate) return `Date can't be before ${date(LOAN_LIMITS.earliestDate)}`;
       if (v > latestFirstEmi()) return `First EMI can be at most 2 years ahead (${date(latestFirstEmi())})`;
+      const given = (all.loanDate ?? "").trim();
+      if (isValidISODate(given) && v < given) return `First EMI can't be before the loan date (${date(given)})`;
     },
   },
   processingFee: {
@@ -241,7 +247,39 @@ export const LOAN_RULES: Record<string, Rule> = {
 
 /* ───────── payments ───────── */
 
+const money = (label: string, opts: { required?: boolean; positive?: boolean } = {}): Rule => ({
+  label,
+  required: opts.required,
+  requiredMsg: `Enter the ${label.toLowerCase()}`,
+  max: 13,
+  normalize: (v) => v.replace(/[,\s₹]/g, ""),
+  allow: (v) => decimalChars(v, 10),
+  check: (v) => {
+    const n = toNumber(v);
+    if (!Number.isFinite(n) || n < 0 || (opts.positive && n === 0)) return opts.positive ? `${label} must be more than ₹0` : "Enter a valid amount";
+    if (n > LOAN_LIMITS.maxPrincipal) return "Amount is too large";
+  },
+});
+
+export const PAYMENT_MODES = [
+  { value: "cash", label: "Cash" },
+  { value: "gpay", label: "GPay / UPI" },
+] as const;
+
 export const PAYMENT_RULES: Record<string, Rule> = {
+  mode: {
+    label: "Paid by",
+    required: true,
+    requiredMsg: "Choose Cash or GPay",
+    max: 10,
+    check: (v) => (v === "cash" || v === "gpay" ? undefined : "Choose Cash or GPay"),
+  },
+  reference: {
+    label: "UPI reference",
+    max: 40,
+    allow: (v) => v.replace(/[^A-Za-z0-9/-]/g, ""),
+  },
+  penalty: money("Late penalty"),
   paidOn: {
     label: "Payment date",
     required: true,
@@ -265,6 +303,93 @@ export const PAYMENT_RULES: Record<string, Rule> = {
       if (!Number.isFinite(n) || n <= 0) return "Amount must be more than ₹0";
       if (n > LOAN_LIMITS.maxPrincipal) return "Amount is too large";
     },
+  },
+  note: { label: "Note", max: 200 },
+};
+
+/* ───────── documents and cheques (details only, no uploads) ───────── */
+
+export const DOCUMENT_NAMES = [
+  "Aadhaar card",
+  "PAN card",
+  "Photo",
+  "Electricity bill",
+  "Bank passbook / statement",
+  "Rent agreement",
+  "Property papers",
+  "Vehicle RC book",
+  "Loan agreement (stamp paper)",
+  "Promissory note",
+];
+
+export const DOCUMENT_STATUSES = [
+  { value: "held", label: "With us" },
+  { value: "returned", label: "Returned to customer" },
+] as const;
+
+export const CHEQUE_STATUSES = ["held", "deposited", "cleared", "bounced", "returned"] as const;
+export const CHEQUE_STATUS_LABEL: Record<(typeof CHEQUE_STATUSES)[number], string> = {
+  held: "With us",
+  deposited: "Deposited",
+  cleared: "Cleared",
+  bounced: "Bounced",
+  returned: "Returned to customer",
+};
+
+const pastOrToday = (label: string): Rule => ({
+  label,
+  max: 10,
+  check: (v) => {
+    if (!isValidISODate(v)) return "Pick a valid date";
+    if (v < LOAN_LIMITS.earliestDate) return `Date can't be before ${date(LOAN_LIMITS.earliestDate)}`;
+    if (v > todayISO()) return "Date can't be in the future";
+  },
+});
+
+export const DOCUMENT_RULES: Record<string, Rule> = {
+  name: {
+    label: "Document",
+    required: true,
+    requiredMsg: "Enter which document was taken",
+    max: 60,
+    check: (v) => (hasLetters(v) ? undefined : "Enter the document name"),
+  },
+  details: { label: "Details", max: 200 },
+  receivedOn: pastOrToday("Taken on"),
+  status: { label: "Status", required: true, max: 10, check: (v) => (v === "held" || v === "returned" ? undefined : "Pick a status") },
+};
+
+export const CHEQUE_RULES: Record<string, Rule> = {
+  chequeNo: {
+    label: "Cheque number",
+    required: true,
+    requiredMsg: "Enter the cheque number",
+    max: 6,
+    allow: onlyDigits,
+    check: (v) => (/^\d{6}$/.test(v) ? undefined : "Cheque number must be 6 digits"),
+  },
+  bankName: {
+    label: "Bank",
+    required: true,
+    requiredMsg: "Enter the customer's bank name",
+    max: 60,
+    allow: placeChars,
+    check: (v) => (hasLetters(v) ? undefined : "Enter the bank name"),
+  },
+  amount: money("Amount"),
+  chequeDate: {
+    label: "Cheque date",
+    max: 10,
+    check: (v) => {
+      if (!isValidISODate(v)) return "Pick a valid date";
+      if (v < LOAN_LIMITS.earliestDate) return `Date can't be before ${date(LOAN_LIMITS.earliestDate)}`;
+    },
+  },
+  status: {
+    label: "Status",
+    required: true,
+    max: 10,
+    check: (v) => ((CHEQUE_STATUSES as readonly string[]).includes(v) ? undefined : "Pick a status"),
   },
   note: { label: "Note", max: 200 },
 };

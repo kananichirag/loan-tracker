@@ -9,9 +9,11 @@ import { SubmitButton, useFormAction, useHydrated } from "./buttons";
 import { Fit, Icon, StatusBadge } from "./ui";
 import { useConfirm } from "./ConfirmDialog";
 import { FieldError, useValidation } from "./useValidation";
-import { BULK_RULES, LOAN_LIMITS, PAYMENT_RULES } from "@/lib/rules";
+import { BULK_RULES, LOAN_LIMITS, PAYMENT_MODES, PAYMENT_RULES } from "@/lib/rules";
 
 type Filter = "all" | "unpaid" | "paid";
+
+const MODE_LABEL = { cash: "Cash", gpay: "GPay" } as const;
 
 const STEP = 24; // rows shown at a time
 
@@ -152,9 +154,17 @@ export function Schedule({
                 <td data-label="Status" className="full">
                   <StatusBadge status={r.status} />
                   {r.payment && (
-                    <div className="small muted nowrap" style={{ marginTop: 3 }}>
-                      {money(r.payment.amount)} on {date(r.payment.paidOn)}
-                    </div>
+                    <>
+                      <div className="small muted nowrap" style={{ marginTop: 3 }}>
+                        {money(r.payment.amount)} on {date(r.payment.paidOn)}
+                        {r.payment.mode ? ` · ${MODE_LABEL[r.payment.mode]}` : ""}
+                      </div>
+                      {!!r.payment.penalty && (
+                        <div className="small nowrap penalty-text" style={{ marginTop: 2 }}>
+                          + {money(r.payment.penalty)} penalty
+                        </div>
+                      )}
+                    </>
                   )}
                 </td>
                 <td className="right actions-cell">
@@ -281,6 +291,8 @@ function PayForm({ loanId, row, today, onClose, onDone }: { loanId: string; row:
     },
   );
   const v = useValidation(PAYMENT_RULES, state.fieldErrors);
+  const [mode, setMode] = useState<"cash" | "gpay">("cash");
+  const late = row.status === "overdue";
 
   return (
     <form method="post" onSubmit={onSubmit} className="sheet-body" noValidate>
@@ -312,9 +324,37 @@ function PayForm({ loanId, row, today, onClose, onDone }: { loanId: string; row:
           </div>
           <FieldError name="amount" errors={v.errors} />
         </div>
+        <div className="field full">
+          <span className="label">Paid by</span>
+          <div className="segmented" role="radiogroup" aria-label="Paid by" data-error-for="mode">
+            {PAYMENT_MODES.map((m) => (
+              <label key={m.value}>
+                <input type="radio" name="mode" value={m.value} checked={mode === m.value} onChange={() => setMode(m.value)} />
+                {m.label}
+              </label>
+            ))}
+          </div>
+          <FieldError name="mode" errors={v.errors} />
+        </div>
+        {mode === "gpay" && (
+          <div className="field">
+            <label htmlFor="reference">UPI reference (optional)</label>
+            <input className="input" autoComplete="off" spellCheck={false} placeholder="Transaction ID" {...v.bind("reference")} />
+            <FieldError name="reference" errors={v.errors} />
+          </div>
+        )}
         <div className="field">
+          <label htmlFor="penalty">Late penalty (optional)</label>
+          <div className="input-affix">
+            <span className="affix left">₹</span>
+            <input className="input has-left" inputMode="decimal" placeholder="0" {...v.bind("penalty")} />
+          </div>
+          {!v.errors.penalty && <span className="help">{late ? "This EMI is late. " : ""}Kept separate from the EMI amount.</span>}
+          <FieldError name="penalty" errors={v.errors} />
+        </div>
+        <div className="field full">
           <label htmlFor="note">Note (optional)</label>
-          <input className="input" placeholder="e.g. Paid via UPI" {...v.bind("note")} />
+          <input className="input" placeholder="e.g. Paid by son" {...v.bind("note")} />
           <FieldError name="note" errors={v.errors} />
         </div>
       </div>

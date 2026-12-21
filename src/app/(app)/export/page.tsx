@@ -8,10 +8,15 @@ export default async function ExportPage() {
   const [customers, loans] = await Promise.all([countCustomers(), listLoans()]);
   const emiRows = loans.reduce((s, l) => s + l.schedule.length, 0);
 
-  const sheets: { icon: "customers" | "loan" | "calendar"; name: string; text: string; rows: number }[] = [
+  const docRows = loans.reduce((s, l) => s + l.documents.length, 0);
+  const chequeRows = loans.reduce((s, l) => s + l.cheques.length, 0);
+
+  const sheets: { icon: "customers" | "loan" | "calendar" | "document" | "cheque"; name: string; text: string; rows: number }[] = [
     { icon: "customers", name: "Customers", text: "Contact details and your extra fields", rows: customers },
-    { icon: "loan", name: "Loans", text: "Bank, amount, interest, EMI, paid, left and overdue", rows: loans.length },
-    { icon: "calendar", name: "EMI Schedule", text: "Every month of every loan, with payments", rows: emiRows },
+    { icon: "loan", name: "Loans", text: "Loan date, amount, interest, EMI, paid, penalty, left and overdue", rows: loans.length },
+    { icon: "calendar", name: "EMI Schedule", text: "Every month of every loan, with cash / GPay and penalty", rows: emiRows },
+    { icon: "document", name: "Documents", text: "Papers taken from each customer", rows: docRows },
+    { icon: "cheque", name: "Cheques", text: "Cheque number, bank, amount and status", rows: chequeRows },
   ];
 
   return (
@@ -21,7 +26,7 @@ export default async function ExportPage() {
       <div className="card card-pad">
         <h2>Complete workbook</h2>
         <p className="muted" style={{ marginTop: 4 }}>
-          One file with three sheets. Opens in Excel, Google Sheets and WPS.
+          One file with five sheets. Opens in Excel, Google Sheets and WPS.
         </p>
         <div className="sheet-list">
           {sheets.map((sh) => (

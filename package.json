@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test src/lib/emi.test.ts src/lib/rules.test.ts src/lib/banks.test.ts"
+    "test": "tsx --test src/lib/emi.test.ts src/lib/rules.test.ts"
   },
   "dependencies": {
     "@capacitor/core": "^6.2.4",

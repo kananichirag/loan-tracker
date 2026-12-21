@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BankLogo, Empty, Fit, Icon, LoanStatusBadge, PageHeader, Progress } from "@/components/ui";
+import { Empty, Fit, Icon, LoanStatusBadge, PageHeader, Progress } from "@/components/ui";
 import { Pagination, PAGE_SIZE, pageFrom } from "@/components/Pagination";
 import { listLoans } from "@/lib/data";
 import { todayISO } from "@/lib/emi";
-import { date, money, moneyShort } from "@/lib/format";
+import { date, initials, money, moneyShort } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Loans & EMIs" };
 
@@ -42,7 +42,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
         <input type="hidden" name="status" value={filterKey} />
         <div className="search-box">
           <Icon name="search" size={18} />
-          <input name="q" type="search" defaultValue={q} className="input" placeholder="Search customer, bank, loan type or account no." aria-label="Search loans" enterKeyHint="search" />
+          <input name="q" type="search" defaultValue={q} className="input" placeholder="Search customer, mobile, loan type, file or cheque no." aria-label="Search loans" enterKeyHint="search" />
         </div>
         <button type="submit" className="btn btn-outline">
           Search
@@ -82,7 +82,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
               <thead>
                 <tr>
                   <th>Customer</th>
-                  <th>Bank</th>
+                  <th>Loan date</th>
                   <th className="right">Loan amount</th>
                   <th className="right">EMI</th>
                   <th>Paid</th>
@@ -96,7 +96,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                   <tr key={l.id} className={l.summary.overdueCount ? "is-overdue" : undefined}>
                     <td className="full">
                       <span className="bank-cell">
-                        <BankLogo name={l.bankName} small />
+                        <span className="avatar">{initials(l.customerName)}</span>
                         <span style={{ minWidth: 0 }}>
                           <Link prefetch={false} href={`/loans/${l.id}`} className="row-link">
                             {l.customerName}
@@ -107,7 +107,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                         </span>
                       </span>
                     </td>
-                    <td data-label="Bank">{l.bankName}</td>
+                    <td data-label="Loan date" className="nowrap">{l.loanDate ? date(l.loanDate) : "—"}</td>
                     <td data-label="Loan amount" className="right">
                       <Fit>{moneyShort(l.principal)}</Fit>
                       <div className="small muted">

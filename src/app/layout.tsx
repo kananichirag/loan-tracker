@@ -9,10 +9,10 @@ const body = Inter({ subsets: ["latin"], variable: "--font-body", display: "swap
 const display = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-display", display: "swap", weight: ["600", "700", "800"] });
 
 export const metadata: Metadata = {
-  title: { default: "Loan Tracker", template: "%s · Loan Tracker" },
+  title: { default: "Shree Kuber Finance", template: "%s · Shree Kuber Finance" },
   description: "Track customers, loans and EMIs",
-  applicationName: "Loan Tracker",
-  appleWebApp: { capable: true, title: "Loan Tracker", statusBarStyle: "black-translucent" },
+  applicationName: "Shree Kuber Finance",
+  appleWebApp: { capable: true, title: "Shree Kuber Finance", statusBarStyle: "black-translucent" },
   icons: { icon: "/icons/logo.svg", apple: "/apple-touch-icon.png" },
   robots: { index: false, follow: false },
 };

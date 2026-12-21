@@ -42,8 +42,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Link prefetch={false} href="/" className="brand">
           <Icon name="logo" size={40} />
           <div>
-            <div className="brand-name">Loan Tracker</div>
-            <div className="brand-sub">Admin</div>
+            <div className="brand-name">Shree Kuber</div>
+            <div className="brand-sub">Finance</div>
           </div>
         </Link>
         <nav className="side-nav" aria-label="Main">
@@ -75,7 +75,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="topbar">
           <Link prefetch={false} href="/" className="flex">
             <Icon name="logo" size={32} />
-            <span className="brand-name">Loan Tracker</span>
+            <span className="brand-name">Shree Kuber Finance</span>
           </Link>
           <button type="button" className="topbar-logout" aria-label="Sign out" onClick={signOut}>
             <Icon name="logout" size={22} />

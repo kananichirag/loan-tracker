@@ -10,12 +10,6 @@ import { SubmitButton, useFormAction } from "./buttons";
 import { Fit, IconTile } from "./ui";
 import { FieldError, useValidation } from "./useValidation";
 
-const BANKS = [
-  "State Bank of India", "HDFC Bank", "ICICI Bank", "Axis Bank", "Kotak Mahindra Bank", "Bank of Baroda",
-  "Punjab National Bank", "Canara Bank", "Union Bank of India", "IDFC First Bank", "IndusInd Bank", "Yes Bank",
-  "Bank of India", "Bajaj Finance", "Tata Capital", "LIC Housing Finance",
-];
-
 const clean = (s: string) => s.replace(/[,\s₹]/g, "");
 
 export function LoanForm({ customerId, customerName, loan }: { customerId: string; customerName: string; loan?: LoanDTO }) {
@@ -29,7 +23,10 @@ export function LoanForm({ customerId, customerName, loan }: { customerId: strin
   const [tenure, setTenure] = useState(loan ? String(loan.tenureMonths) : "");
   const [tenureUnit, setTenureUnit] = useState<"months" | "years">("months");
   const [interestType, setInterestType] = useState<InterestType>(loan?.interestType ?? "reducing");
-  const [firstEmiDate, setFirstEmiDate] = useState(loan?.firstEmiDate ?? todayISO());
+  const [loanDate, setLoanDate] = useState(loan ? loan.loanDate : todayISO());
+  const [firstEmiDate, setFirstEmiDate] = useState(loan?.firstEmiDate ?? addMonthsISO(todayISO(), 1));
+  // On a new loan the first EMI follows the loan date by a month until the admin picks it.
+  const [firstEmiTouched, setFirstEmiTouched] = useState(!!loan);
 
   const tenureMonths = tenureUnit === "years" ? Math.round(Number(clean(tenure)) * 12) : Number(clean(tenure));
 
@@ -59,25 +56,13 @@ export function LoanForm({ customerId, customerName, loan }: { customerId: strin
         <div>
           <div className="card card-pad">
             <div className="form-section-title">
-              <IconTile name="bank" />
+              <IconTile name="loan" />
               <div>
                 <h2>Loan details</h2>
                 <p className="small muted">For {customerName}</p>
               </div>
             </div>
             <div className="form-grid">
-              <div className="field">
-                <label htmlFor="bankName">
-                  Bank / lender <span className="req">*</span>
-                </label>
-                <input className="input" list="banks" defaultValue={loan?.bankName ?? ""} autoComplete="off" placeholder="e.g. HDFC Bank" {...v.bind("bankName")} />
-                <datalist id="banks">
-                  {BANKS.map((b) => (
-                    <option key={b} value={b} />
-                  ))}
-                </datalist>
-                {err("bankName")}
-              </div>
               <div className="field">
                 <label htmlFor="loanType">Loan type</label>
                 <select className="input" defaultValue={loan?.loanType && LOAN_TYPES.includes(loan.loanType) ? loan.loanType : "Personal Loan"} {...v.bind("loanType")}>
@@ -147,10 +132,35 @@ export function LoanForm({ customerId, customerName, loan }: { customerId: strin
                 {err("tenureMonths")}
               </div>
               <div className="field">
+                <label htmlFor="loanDate">
+                  Loan given on <span className="req">*</span>
+                </label>
+                <input
+                  type="date"
+                  className="input"
+                  value={loanDate}
+                  min={LOAN_LIMITS.earliestDate}
+                  max={todayISO()}
+                  {...v.bind("loanDate", {
+                    onValue: (d) => {
+                      setLoanDate(d);
+                      if (!firstEmiTouched && /^\d{4}-\d{2}-\d{2}$/.test(d)) setFirstEmiDate(addMonthsISO(d, 1));
+                    },
+                  })}
+                />
+                {!v.errors.loanDate && <span className="help">The day the money was given to the customer.</span>}
+                {err("loanDate")}
+              </div>
+              <div className="field">
                 <label htmlFor="firstEmiDate">
                   First EMI date <span className="req">*</span>
                 </label>
-                <input type="date" className="input" value={firstEmiDate} min={LOAN_LIMITS.earliestDate} max={latestDate} {...v.bind("firstEmiDate", { onValue: setFirstEmiDate })} />
+                <input type="date" className="input" value={firstEmiDate} min={LOAN_LIMITS.earliestDate} max={latestDate} {...v.bind("firstEmiDate", {
+                    onValue: (d) => {
+                      setFirstEmiDate(d);
+                      setFirstEmiTouched(true);
+                    },
+                  })} />
                 {!v.errors.firstEmiDate && <span className="help">Every next EMI falls on the same day of the month.</span>}
                 {err("firstEmiDate")}
               </div>
@@ -159,7 +169,7 @@ export function LoanForm({ customerId, customerName, loan }: { customerId: strin
                 <div className="segmented" role="radiogroup">
                   <label>
                     <input type="radio" name="interestType" value="reducing" checked={interestType === "reducing"} onChange={() => setInterestType("reducing")} />
-                    Reducing balance (banks)
+                    Reducing balance
                   </label>
                   <label>
                     <input type="radio" name="interestType" value="flat" checked={interestType === "flat"} onChange={() => setInterestType("flat")} />
@@ -168,7 +178,7 @@ export function LoanForm({ customerId, customerName, loan }: { customerId: strin
                 </div>
               </div>
               <div className="field">
-                <label htmlFor="accountNumber">Loan account number</label>
+                <label htmlFor="accountNumber">Loan / file number</label>
                 <input className="input" defaultValue={loan?.accountNumber ?? ""} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="Optional" {...v.bind("accountNumber")} />
                 {err("accountNumber")}
               </div>

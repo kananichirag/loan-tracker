@@ -1,9 +1,13 @@
-# Loan Tracker — Master Plan
+# Shree Kuber Finance — Master Plan
 
 ## 1. What this is
 
-A private web app for a **loan broker** (the admin). The broker helps customers get loans approved
-by banks and then keeps track of every customer's loan and EMIs in one place.
+A private web app for **Shree Kuber Finance**, a lender that gives every loan from its own money (no banks).
+Customers come in every month and pay their EMI (hapto) in cash or by GPay. The admin records each payment,
+any late penalty (kept separate), and the documents and cheques taken from the customer.
+
+Changed on 2026-12-21 at the client's request: the app first tracked bank loans for a broker. The bank field and
+bank logos were removed; old loans keep their stored `bankName` in the database but it is no longer shown.
 
 There is only **one role: Admin**. No customer login, no third-party integrations.
 
@@ -13,14 +17,15 @@ There is only **one role: Admin**. No customer login, no third-party integration
 |---|------|---------------------|
 | 1 | Store customer details | Customer form: name, phone, alternate phone, email, address, city, PAN, Aadhaar (last 4), occupation, notes |
 | 2 | Store any extra detail | **Custom fields**: admin adds any number of `label → value` pairs per customer |
-| 3 | Record a loan | Loan form: bank, loan type, account no., amount, interest %, tenure (months), interest method, first EMI date, processing fee |
+| 3 | Record a loan | Loan form: loan type, **loan given on** date, file no., amount, interest %, tenure (months), interest method, first EMI date, processing fee. No bank: every loan is from Kuber Finance |
 | 4 | Know the EMI | EMI calculated automatically and previewed live while typing |
 | 5 | Month-by-month breakdown | Full **EMI schedule**: due date, EMI, principal part, interest part, balance left, status |
-| 6 | Track payments | Mark any EMI as paid (date, amount, note), undo it, or "mark all paid up to EMI #N" |
+| 6 | Track payments | Mark any EMI as paid: date, amount, **paid by Cash or GPay** (+ optional UPI reference), **late penalty typed by hand and kept separate from the EMI**, note. Undo, or "mark all paid up to EMI #N" (mode left blank) |
+| 6a | Documents & cheques | Per loan: note documents taken (name, details, date, with us / returned) and cheques taken (6-digit no., bank, amount, date, status: with us / deposited / cleared / bounced / returned). **Details only: no file or photo upload** |
 | 7 | See where things stand | Per loan: EMIs paid / left, amount paid, principal left, interest paid / left, next due date, overdue count |
-| 8 | Overview of everyone | Dashboard: customers, active loans, total loan amount, collected, outstanding, EMIs due this month, overdue EMIs |
+| 8 | Overview of everyone | Dashboard titled "Shree Kuber Finance": customers, active loans, total loan amount, collected (+ penalty), outstanding, EMIs due this month, overdue EMIs, and a **Collections** card: Cash / GPay / Late penalty for this month and all time |
 | 9 | Look up one customer | Customer page: details, custom fields, all their loans and totals |
-| 10 | Export | Excel (.xlsx) export: all data (Customers, Loans, EMI Schedule sheets) or one customer |
+| 10 | Export | Excel (.xlsx) export: all data (Customers, Loans, EMI Schedule, Documents, Cheques sheets) or one customer |
 | 11 | Use on phone | Mobile-first responsive UI, bottom tab bar, mobile-friendly inputs, Capacitor wrapper for Android/iOS |
 
 ## 3. Tech stack
@@ -80,8 +85,14 @@ public/icons/               custom SVG image icons
 `name, phone, altPhone, email, address, city, pan, aadhaarLast4, occupation, notes, customFields[{label, value}], timestamps`
 
 **Loan**
-`customer (ref), bankName, loanType, accountNumber, principal, annualRate, tenureMonths, interestType (reducing|flat),
-firstEmiDate, processingFee, status (active|closed), notes, payments[{installmentNo, paidOn, amount, note}], timestamps`
+`customer (ref), loanType, accountNumber (shown as "File no."), loanDate, principal, annualRate, tenureMonths,
+interestType (reducing|flat), firstEmiDate, processingFee, status (active|closed), notes,
+payments[{installmentNo, paidOn, amount, mode (cash|gpay|""), reference, penalty, note}],
+documents[{_id, name, details, receivedOn, status (held|returned)}],
+cheques[{_id, chequeNo, bankName, amount, chequeDate, status (held|deposited|cleared|bounced|returned), note}], timestamps`
+
+`bankName` is still in the schema (not required, not shown) so loans saved before 2026-12-21 keep it.
+Penalty never counts toward the EMI amount, amount paid or any balance; it is totalled on its own (`summary.penaltyPaid`).
 
 The EMI schedule is **not stored**: it is calculated from the loan's terms every time, so editing a loan
 never leaves a stale schedule. Only payments are stored.
@@ -103,7 +114,7 @@ Example: ₹15,000 at 10% for 36 months → EMI ₹484.01, total interest ₹2,4
 ```
 Login ─▶ Dashboard ─┬─▶ Customers ─▶ Customer detail ─┬─▶ Edit customer
                     │        └─▶ Add customer          ├─▶ Add loan ─▶ Loan detail (schedule, mark paid)
-                    ├─▶ Loans (all, filter by status/bank) ─▶ Loan detail
+                    ├─▶ Loans (all, filter by status, search incl. cheque no.) ─▶ Loan detail
                     ├─▶ EMI Calculator
                     └─▶ Export (.xlsx)
 ```
@@ -117,12 +128,11 @@ Navigation: sidebar on desktop, bottom tab bar on mobile. Each tab has its own i
   on a pearl-lavender background, gold buttons inside headers, colour-toned stat icons, a floating glass tab bar.
   3D-style illustrations in `public/decor/` (bank, calculator, Excel). Fonts: Plus Jakarta Sans headings, Inter body
   and numbers. No serif fonts.
-- Real bank logos: `public/banks/<slug>.png` (40 Indian banks/NBFCs, taken from Wikipedia/Wikimedia, converted to
-  small transparent PNGs). `src/lib/banks.ts` matches the typed bank name ("SBI", "State Bank of India", "HDFC", …);
-  unknown lenders get a gold monogram tile. Logos are the banks' trademarks, used only to identify the lender.
-- `/decor/` and `/banks/` are public (excluded in middleware) so the login page can show them.
+- Brand: "Shree Kuber Finance" (sidebar, top bar, login, page titles, manifest, Excel). The client has no logo, so the
+  gold ₹-shield icon stays. Bank logos were removed on 2026-12-21.
+- `/decor/` is public (excluded in middleware) so the login page can show it.
 - Every confirmation uses the in-app dialog (`useConfirm` from `ConfirmDialog.tsx`), never the browser's `confirm()` popup:
-  sign out, delete customer, delete loan, close/reopen loan, undo payment, mark-paid-up-to. Delete actions are red and focus Cancel.
+  sign out, delete customer, delete loan, close/reopen loan, undo payment, mark-paid-up-to, remove document, remove cheque. Delete actions are red and focus Cancel.
 - Password field has a show/hide eye button.
 - No flashy animation. Only smooth scroll, subtle hover/press states and skeleton loaders.
 - No layout shift / flicker: server-rendered pages, fixed-size icons, `loading.tsx` skeletons, dates formatted in UTC so server and browser agree.
@@ -138,7 +148,9 @@ Navigation: sidebar on desktop, bottom tab bar on mobile. Each tab has its own i
 - Errors show under the field on blur and on submit. Key rules: mobile = 10 digits starting 6–9, unique
   per customer; alternate ≠ mobile; PAN `ABCDE1234F`; Aadhaar last 4 digits; amount ₹1,000–₹100 crore;
   interest 0–50%; tenure 1–480 months; first EMI 2000 → today + 2 years; payment date not in the future;
-  "already paid" ≤ tenure; processing fee ≤ amount; up to 30 custom fields, names unique.
+  "already paid" ≤ tenure; processing fee ≤ amount; up to 30 custom fields, names unique; loan date not in the
+  future and not after the first EMI; payment mode Cash or GPay; penalty ≥ ₹0; cheque no. exactly 6 digits;
+  up to 50 documents and 50 cheques per loan.
 
 ### Lists and paging
 - Customers and Loans: server-side pages of 20 with search; the page number lives in the URL (`?page=2`),
@@ -162,6 +174,7 @@ Navigation: sidebar on desktop, bottom tab bar on mobile. Each tab has its own i
 | 9 | Mobile polish, PWA manifest, Capacitor config | ✅ |
 | 10 | End-to-end browser tests (phone + desktop), fixes from testing | ✅ |
 | 10a | Validation for every input; pagination, search and "show more" on long lists | ✅ |
+| 10b | Client changes (2026-12-21): no banks, Shree Kuber Finance branding, loan date, Cash/GPay, separate penalty, documents & cheques (details only) | ✅ |
 | 11 | Deploy (Vercel) + build Android app — needs your Atlas URI and hosting choice | ⏳ |
 
 ## 9. Setup
@@ -180,4 +193,4 @@ The app needs a server (database + login), so the Capacitor app loads the **depl
 
 ## 11. Out of scope (for now)
 
-Multiple users/roles, customer login, SMS/WhatsApp reminders, part-prepayments, document uploads.
+Multiple users/roles, customer login, SMS/WhatsApp reminders, part-prepayments, document or cheque uploads (client confirmed: details only), automatic penalty calculation (client types it by hand).

@@ -1,4 +1,4 @@
-/* ───────── Loan Tracker — midnight & gold theme ───────── */
+/* ───────── Shree Kuber Finance — midnight & gold theme ───────── */
 :root {
   /* Midnight indigo + gold, on a pearl-lavender background, with frosted-glass cards. */
   --ink: #1f1d55;
@@ -1795,36 +1795,7 @@ dialog.confirm .sheet-body {
   color: var(--muted);
 }
 
-/* ───────── Bank logos ───────── */
-.bank-logo {
-  width: 78px;
-  height: 42px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  padding: 5px 7px;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: inset 0 0 0 1px var(--line), 0 4px 10px rgba(31, 29, 85, 0.06);
-}
-.bank-logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.bank-logo.sm {
-  width: 68px;
-  height: 36px;
-  padding: 4px 6px;
-  border-radius: 10px;
-}
-.bank-logo.mono {
-  background: linear-gradient(145deg, #fff6e3 0%, #f8e2b4 100%);
-  color: #7a5310;
-  font-weight: 800;
-  font-size: 0.85rem;
-  letter-spacing: 0.04em;
-}
+/* ───────── Avatar + text cell (lists) ───────── */
 .bank-cell {
   display: flex;
   align-items: center;
@@ -2229,4 +2200,50 @@ dialog.confirm .sheet-body {
   .hero-next {
     text-align: left;
   }
+}
+
+/* ───────── Documents & cheques (loan page) ───────── */
+.paper-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.paper-row:last-child {
+  border-bottom: 0;
+}
+.paper-row .title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.paper-row .grow {
+  flex: 1;
+  container-type: inline-size;
+}
+.paper-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+}
+@media (max-width: 640px) {
+  .paper-row {
+    flex-direction: column;
+    padding: 14px 16px;
+  }
+  .paper-row .grow {
+    width: 100%;
+  }
+  .paper-actions {
+    flex-direction: row;
+    align-self: flex-end;
+  }
+}
+
+/* Late penalty is shown apart from EMI money, in amber. */
+.penalty-text {
+  color: var(--amber);
+  font-weight: 600;
 }

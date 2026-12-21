@@ -4,6 +4,7 @@ import type { ActionState } from "@/lib/validate";
 import { login, logout } from "@/server/auth";
 import { deleteCustomer, saveCustomer } from "@/server/customers";
 import { deleteLoan, markPaid, markPaidUpTo, saveLoan, setLoanStatus, undoPayment } from "@/server/loans";
+import { deleteCheque, deleteDocument, saveCheque, saveDocument } from "@/server/papers";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -24,6 +25,10 @@ const OPS: Record<string, Handler> = {
   markPaid: (q, fd) => markPaid(q.get("loanId") ?? "", Number(q.get("no")), {}, fd),
   undoPayment: (q) => undoPayment(q.get("loanId") ?? "", Number(q.get("no"))),
   markPaidUpTo: (q, fd) => markPaidUpTo(q.get("loanId") ?? "", {}, fd),
+  saveDocument: (q, fd) => saveDocument(q.get("loanId") ?? "", q.get("itemId") || null, fd),
+  deleteDocument: (q) => deleteDocument(q.get("loanId") ?? "", q.get("itemId") ?? ""),
+  saveCheque: (q, fd) => saveCheque(q.get("loanId") ?? "", q.get("itemId") || null, fd),
+  deleteCheque: (q) => deleteCheque(q.get("loanId") ?? "", q.get("itemId") ?? ""),
   setLoanStatus: (q) => setLoanStatus(q.get("id") ?? "", q.get("status") === "closed" ? "closed" : "active"),
 };
 

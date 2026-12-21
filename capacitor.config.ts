@@ -6,7 +6,7 @@ const url = process.env.CAP_SERVER_URL;
 
 const config: CapacitorConfig = {
   appId: "com.loantracker.admin",
-  appName: "Loan Tracker",
+  appName: "Shree Kuber Finance",
   webDir: "capacitor-shell",
   server: url ? { url, cleartext: url.startsWith("http://") } : undefined,
   android: { allowMixedContent: false },

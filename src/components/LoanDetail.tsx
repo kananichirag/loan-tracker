@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { date, money, moneyShort } from "@/lib/format";
 import { viewLoan, type LoanDTO } from "@/lib/loanView";
 import type { ActionState } from "@/lib/validate";
 import { ConfirmAction } from "./ConfirmAction";
 import { Schedule } from "./Schedule";
-import { BankLogo, Fit, Icon, LoanStatusBadge, PageHeader, Progress, StatCard } from "./ui";
+import { LoanPapers } from "./LoanPapers";
+import { Fit, Icon, IconTile, LoanStatusBadge, PageHeader, Progress, StatCard } from "./ui";
 
 /**
  * The loan page. Keeps the loan in local state: after a payment change the API returns the
@@ -19,21 +20,30 @@ export function LoanDetail({ initial, today }: { initial: LoanDTO; today: string
   const s = loan.summary;
   const closed = loan.status === "closed";
 
-  const onLoan = (res: ActionState) => {
+  const onLoan = useCallback((res: ActionState) => {
     if (res.loan) setLoanData(res.loan);
-  };
+  }, []);
+
+  // EMI money by how it was paid. Penalties are counted on their own.
+  const byMode = loan.payments.reduce(
+    (t, p) => {
+      t[p.mode === "cash" ? "cash" : p.mode === "gpay" ? "gpay" : "other"] += p.amount;
+      return t;
+    },
+    { cash: 0, gpay: 0, other: 0 },
+  );
 
   return (
     <>
       <PageHeader
         back={{ href: `/customers/${loan.customerId}`, label: loan.customerName }}
-        eyebrow={`${loan.loanType} · ${loan.bankName}`}
+        eyebrow={loan.loanType}
         title={
           <span className="flex wrap" style={{ gap: 12 }}>
             {loan.customerName} <LoanStatusBadge status={loan.status} />
           </span>
         }
-        sub={loan.accountNumber ? `Account ${loan.accountNumber}` : undefined}
+        sub={loan.accountNumber ? `File no. ${loan.accountNumber}` : undefined}
         actions={
           <>
             <Link prefetch={false} href={`/loans/${loan.id}/edit`} className="btn btn-outline">
@@ -58,11 +68,11 @@ export function LoanDetail({ initial, today }: { initial: LoanDTO; today: string
 
       <div className="hero">
         <div className="flex" style={{ marginBottom: 14 }}>
-          <BankLogo name={loan.bankName} />
+          <IconTile name="loan" />
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 700 }}>{loan.bankName}</div>
+            <div style={{ fontWeight: 700 }}>{loan.loanType}</div>
             <div className="small" style={{ color: "var(--hero-muted)" }}>
-              {loan.loanType}
+              {loan.loanDate ? `Given on ${date(loan.loanDate)}` : "Loan date not entered"}
               {loan.accountNumber ? ` · ${loan.accountNumber}` : ""}
             </div>
           </div>
@@ -114,7 +124,7 @@ export function LoanDetail({ initial, today }: { initial: LoanDTO; today: string
       </div>
 
       <div className="stats section">
-        <StatCard icon="money" label="Amount paid" value={moneyShort(s.amountPaid)} hint={`${s.paidCount} EMIs`} />
+        <StatCard icon="money" label="EMI collected" value={moneyShort(s.amountPaid)} hint={`${s.paidCount} EMIs${s.penaltyPaid ? ` · +${moneyShort(s.penaltyPaid)} penalty` : ""}`} />
         <StatCard icon="bank" label="Principal left" value={moneyShort(s.principalOutstanding)} hint={`of ${moneyShort(loan.principal)}`} />
         <StatCard icon="interest" label="Interest paid" value={moneyShort(s.interestPaid)} hint={`${moneyShort(s.interestRemaining)} still to pay`} />
         <StatCard
@@ -153,6 +163,22 @@ export function LoanDetail({ initial, today }: { initial: LoanDTO; today: string
             </dd>
           </div>
           <div>
+            <dt>Loan given on</dt>
+            <dd>{loan.loanDate ? date(loan.loanDate) : "—"}</dd>
+          </div>
+          <div>
+            <dt>Late penalty collected</dt>
+            <dd className="num">{s.penaltyPaid ? <Fit>{money(s.penaltyPaid)}</Fit> : "—"}</dd>
+          </div>
+          <div>
+            <dt>Paid in cash</dt>
+            <dd className="num">{byMode.cash ? <Fit>{money(byMode.cash)}</Fit> : "—"}</dd>
+          </div>
+          <div>
+            <dt>Paid by GPay</dt>
+            <dd className="num">{byMode.gpay ? <Fit>{money(byMode.gpay)}</Fit> : "—"}</dd>
+          </div>
+          <div>
             <dt>Processing fee</dt>
             <dd className="num">{loan.processingFee ? <Fit>{money(loan.processingFee)}</Fit> : "—"}</dd>
           </div>
@@ -171,8 +197,10 @@ export function LoanDetail({ initial, today }: { initial: LoanDTO; today: string
 
       <Schedule loanId={loan.id} rows={loan.schedule} closed={closed} today={today} onLoan={onLoan} />
 
+      <LoanPapers loanId={loan.id} documents={loan.documents} cheques={loan.cheques} onLoan={onLoan} />
+
       <div className="section flex" style={{ justifyContent: "flex-end" }}>
-        <ConfirmAction op="deleteLoan" params={{ id: loan.id }} confirm={{ title: "Delete this loan?", message: "The loan and all its payment records are deleted. This cannot be undone.", confirmLabel: "Delete loan", tone: "danger", icon: "delete" }}>
+        <ConfirmAction op="deleteLoan" params={{ id: loan.id }} confirm={{ title: "Delete this loan?", message: "The loan, its payment records and its document and cheque notes are deleted. This cannot be undone.", confirmLabel: "Delete loan", tone: "danger", icon: "delete" }}>
           <Icon name="delete" size={18} /> Delete loan
         </ConfirmAction>
       </div>

@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Loan Tracker",
-    short_name: "Loan Tracker",
+    name: "Shree Kuber Finance",
+    short_name: "Kuber Finance",
     description: "Track customers, loans and EMIs",
     start_url: "/",
     display: "standalone",

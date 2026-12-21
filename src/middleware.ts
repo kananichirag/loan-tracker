@@ -26,5 +26,5 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   // Everything except static files, icons and the web manifest.
-  matcher: ["/((?!_next/static|_next/image|icons/|decor/|banks/|favicon.ico|manifest.webmanifest|apple-touch-icon.png).*)"],
+  matcher: ["/((?!_next/static|_next/image|icons/|decor/|favicon.ico|manifest.webmanifest|apple-touch-icon.png).*)"],
 };

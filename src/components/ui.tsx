@@ -2,12 +2,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { STATUS_LABEL } from "@/lib/format";
 import type { EmiStatus } from "@/lib/emi";
-import { bankInitials, bankLogo } from "@/lib/banks";
 
 export type IconName =
   | "logo" | "dashboard" | "customers" | "loan" | "money" | "calculator" | "export" | "bank"
   | "calendar" | "add" | "search" | "logout" | "phone" | "mail" | "edit" | "delete" | "check"
-  | "alert" | "undo" | "back" | "interest" | "eye" | "eye-off" | "add-dark" | "lock";
+  | "alert" | "undo" | "back" | "interest" | "eye" | "eye-off" | "add-dark" | "lock" | "document" | "cheque";
 
 /** Image icon from /public/icons. Fixed width/height so nothing jumps while loading. */
 export function Icon({ name, size = 22, className }: { name: IconName; size?: number; className?: string }) {
@@ -64,22 +63,6 @@ export function PageHeader({
   );
 }
 
-/** The lender's logo when we have it, otherwise a neat monogram tile. */
-export function BankLogo({ name, small }: { name: string; small?: boolean }) {
-  const src = bankLogo(name);
-  const cls = `bank-logo${small ? " sm" : ""}`;
-  return src ? (
-    <span className={cls} title={name}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={name} loading="lazy" decoding="async" draggable={false} />
-    </span>
-  ) : (
-    <span className={`${cls} mono`} title={name} aria-hidden="true">
-      {bankInitials(name)}
-    </span>
-  );
-}
-
 /** Small "›" at the end of tappable rows. */
 export function Chevron() {
   return <Icon name="back" size={16} className="chev flip" />;
@@ -94,6 +77,8 @@ const TONE: Partial<Record<IconName, string>> = {
   alert: "red",
   loan: "violet",
   interest: "violet",
+  document: "blue",
+  cheque: "gold",
 };
 
 /**

@@ -8,6 +8,7 @@ import { viewLoan, type LoanDTO, type LoanView } from "./loanView";
 
 export { viewLoan, type LoanDTO, type LoanView };
 import { toISODate } from "./format";
+import { CHEQUE_STATUSES } from "./rules";
 
 // Plain, serializable shapes passed to pages and client components.
 
@@ -55,9 +56,9 @@ function toLoan(l: any): LoanDTO {
     customerId: String(cust ? cust._id : l.customer),
     customerName: cust?.name ?? "Unknown customer",
     customerPhone: cust?.phone ?? "",
-    bankName: l.bankName ?? "",
     loanType: l.loanType ?? "",
     accountNumber: l.accountNumber ?? "",
+    loanDate: l.loanDate ? toISODate(l.loanDate) : "",
     principal: Number(l.principal) || 0,
     annualRate: Number(l.annualRate) || 0,
     tenureMonths: Number(l.tenureMonths) || 0,
@@ -71,9 +72,28 @@ function toLoan(l: any): LoanDTO {
         installmentNo: Number(p.installmentNo),
         paidOn: toISODate(p.paidOn),
         amount: Number(p.amount) || 0,
+        mode: p.mode === "cash" || p.mode === "gpay" ? p.mode : "",
+        reference: p.reference ?? "",
+        penalty: Number(p.penalty) || 0,
         note: p.note ?? "",
       }))
       .sort((a: PaymentInfo, b: PaymentInfo) => a.installmentNo - b.installmentNo),
+    documents: (l.documents ?? []).map((d: any) => ({
+      id: String(d._id),
+      name: d.name ?? "",
+      details: d.details ?? "",
+      receivedOn: d.receivedOn ? toISODate(d.receivedOn) : "",
+      status: d.status === "returned" ? "returned" : "held",
+    })),
+    cheques: (l.cheques ?? []).map((c: any) => ({
+      id: String(c._id),
+      chequeNo: c.chequeNo ?? "",
+      bankName: c.bankName ?? "",
+      amount: Number(c.amount) || 0,
+      chequeDate: c.chequeDate ? toISODate(c.chequeDate) : "",
+      status: CHEQUE_STATUSES.includes(c.status) ? c.status : "held",
+      note: c.note ?? "",
+    })),
     createdAt: l.createdAt ? todayISO(new Date(l.createdAt)) : "",
   };
 }
@@ -183,7 +203,7 @@ export async function listLoans(filter: { status?: string; q?: string; customerI
   const q = filter.q?.trim().toLowerCase();
   if (q) {
     views = views.filter((l) =>
-      [l.customerName, l.customerPhone, l.bankName, l.loanType, l.accountNumber].some((v) => v.toLowerCase().includes(q)),
+      [l.customerName, l.customerPhone, l.loanType, l.accountNumber, ...l.cheques.map((c) => c.chequeNo)].some((v) => v.toLowerCase().includes(q)),
     );
   }
   return views;
